@@ -40,11 +40,16 @@ public class MultimodalContext: @unchecked Sendable {
         let chunks = mtmd_input_chunks_init()!
 
         let textStorage = "    \(String(cString: mtmd_default_marker()))    " // spaces for the workaround of tokenizer
-        var text = textStorage.withCString {
-            mtmd_input_text(text: $0, text_len: textStorage.utf8.count, add_special: false, parse_special: true)
+        // `mtmd_input_text` stores a pointer, so `mtmd_tokenize` must run while
+        // the C string is still alive. Building the struct inside `withCString`
+        // and returning it left `text` pointing at freed memory, which made
+        // mtmd see zero media markers (`number of media markers in text (0)`).
+        let tokenizeResult: Int32 = textStorage.withCString { pointer in
+            var text = mtmd_input_text(text: pointer, text_len: textStorage.utf8.count, add_special: false, parse_special: true)
+            return mtmd_tokenize(multimodalContext, chunks, &text, &bitmaps, bitmaps.count)
         }
 
-        guard mtmd_tokenize(multimodalContext, chunks, &text, &bitmaps, bitmaps.count) == 0 else {
+        guard tokenizeResult == 0 else {
             throw .failedToLoad(reason: "Failed to tokenize bitmap")
         }
 
