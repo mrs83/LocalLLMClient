@@ -93,6 +93,24 @@ public struct MessageProcessor: Sendable {
         )
     }
 
+    /// Renders the chat template for already-transformed messages and tools,
+    /// without tokenizing or decoding — the exact string `process` would
+    /// otherwise decode.
+    public func render(
+        templateMessages: [LLMInput.ChatTemplateMessage],
+        context: Context,
+        tools: [AnyLLMTool] = []
+    ) throws(LLMError) -> String {
+        let specialTokens = llamaDecoder.extractSpecialTokens(from: context.model)
+        let templateContext = TemplateContext(specialTokens: specialTokens)
+        return try renderer.render(
+            messages: templateMessages,
+            template: context.model.chatTemplate,
+            context: templateContext,
+            tools: tools
+        )
+    }
+
     /// Decodes a rendered prompt into the context.
     ///
     /// Text-only prompts go through the token-level prefix cache, so a shared

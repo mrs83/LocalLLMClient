@@ -32,6 +32,12 @@ public final class Context: @unchecked Sendable {
         model.vocab
     }
 
+    /// Number of tokens `text` becomes in this model's vocabulary, tokenized
+    /// exactly as `decode(prompt:)` tokenizes a rendered chat prompt.
+    public func tokenCount(for text: String) -> Int {
+        [llama_token](text, addBos: false, special: true, vocab: vocab).count
+    }
+
     package var numberOfBatch: Int32 {
         Int32(llama_n_batch(context))
     }

@@ -125,6 +125,28 @@ public final class LlamaClient: LLMClient {
         context.clear()
     }
 
+    /// The context window the client was built with, in tokens.
+    public var contextSize: Int {
+        context.parameter.context
+    }
+
+    /// Token count of the prompt the model's own chat template renders for
+    /// these messages and tools, without decoding anything.
+    ///
+    /// A host that rebuilds the whole transcript per request can measure the
+    /// prompt against `contextSize` before handing it back to the runtime.
+    public func tokenCount(
+        templateMessages: [LLMInput.ChatTemplateMessage],
+        tools: [AnyLLMTool]? = nil
+    ) throws(LLMError) -> Int {
+        let prompt = try messageProcessor.render(
+            templateMessages: templateMessages,
+            context: context,
+            tools: tools ?? self.tools
+        )
+        return context.tokenCount(for: prompt)
+    }
+
     /// Marks a response stream as in flight and returns the chat parameters
     /// it must parse with.
     private func beginStream() -> UnsafeMutablePointer<llm_chat_params>? {
